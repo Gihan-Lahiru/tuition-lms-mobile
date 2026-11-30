@@ -36,6 +36,19 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
+  if (event.data && event.data.type === 'PURGE_ICON_CACHE') {
+    event.waitUntil(
+      caches.open(CACHE_NAME).then((cache) => {
+        return cache.keys().then((keys) => {
+          const toDelete = keys.filter((k) => {
+            const path = new URL(k.url).pathname;
+            return path.includes('/icons/') || path.includes('manifest.webmanifest');
+          });
+          return Promise.all(toDelete.map((k) => cache.delete(k)));
+        });
+      }),
+    );
+  }
   if (event.data && event.data.type === 'LOGOUT_CLEAR_CACHES') {
     event.waitUntil(
       caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))),
@@ -62,6 +75,26 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).catch(() => caches.match('/lms/offline.html')),
+    );
+    return;
+  }
+
+  // Icons & PWA Manifest: Network-first to guarantee latest branding without stale cache
+  if (
+    url.pathname.includes('/icons/') ||
+    url.pathname.endsWith('manifest.webmanifest') ||
+    url.searchParams.has('v')
+  ) {
+    event.respondWith(
+      fetch(req)
+        .then((networkRes) => {
+          if (networkRes && networkRes.status === 200) {
+            const copy = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return networkRes;
+        })
+        .catch(() => caches.match(req)),
     );
     return;
   }

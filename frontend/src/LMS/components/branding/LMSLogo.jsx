@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { useBranding } from '../../context/BrandingContext';
 
 /**
  * LMSLogo Component
  * Renders an attractive, high-definition emblem.
- * Automatically tries to load a custom logo image (from customSrc or /lms/icons/logo.png).
+ * Automatically tries to load dynamic custom logo image (from useBranding, customSrc or /lms/icons/logo.png).
  * If no image is available or it fails to load, renders a sleek, premium vector emblem.
  */
 export default function LMSLogo({
@@ -17,6 +18,7 @@ export default function LMSLogo({
   variant = 'gradient', // 'gradient' | 'white' | 'glass'
 }) {
   const [imageError, setImageError] = useState(false);
+  const { branding } = useBranding();
 
   // Size configurations
   const sizeMap = {
@@ -36,7 +38,7 @@ export default function LMSLogo({
     glass: 'bg-white/20 backdrop-blur-md text-white border border-white/30 shadow-md',
   };
 
-  const imageToTry = customSrc || '/lms/icons/logo.png';
+  const imageToTry = customSrc || branding?.logoUrl || '/lms/icons/logo.png';
 
   return (
     <div className={`inline-flex items-center gap-3 ${className}`}>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ShieldCheck } from 'lucide-react';
+import { useBranding } from '../../context/BrandingContext';
 
 export default function AppSplashScreen({
   durationMs = 3800,
@@ -7,6 +8,7 @@ export default function AppSplashScreen({
 }) {
   const [progress, setProgress] = useState(6);
   const [isFadingOut, setIsFadingOut] = useState(false);
+  const { branding } = useBranding();
 
   // Smooth, satisfying progress animation over durationMs (3.8s)
   useEffect(() => {
@@ -177,8 +179,8 @@ export default function AppSplashScreen({
             
             {/* The 3D Master App Icon */}
             <img
-              src="/lms/icons/logo.png"
-              alt="MW Learn"
+              src={branding?.logoUrl || '/lms/icons/logo.png'}
+              alt={branding?.shortName || 'MW Learn'}
               className="relative h-28 w-28 sm:h-32 sm:w-32 object-contain drop-shadow-[0_20px_40px_rgba(79,70,229,0.6)] select-none pointer-events-none"
             />
           </div>

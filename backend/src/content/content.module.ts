@@ -13,8 +13,10 @@ import { VideosController } from './videos.controller';
 import { PaymentsController } from './payments.controller';
 import { NotificationsController } from './notifications.controller';
 import { MessagesController } from './messages.controller';
+import { BrandingController } from './branding.controller';
 import { PdfWatermarkService } from '../common/services/pdf-watermark.service';
 import { PushNotificationService } from './push-notification.service';
+import { BrandingService } from './branding.service';
 
 @Module({
   imports: [
@@ -35,8 +37,9 @@ import { PushNotificationService } from './push-notification.service';
     PaymentsController,
     NotificationsController,
     MessagesController,
+    BrandingController,
   ],
-  providers: [PdfWatermarkService, PushNotificationService],
-  exports: [PdfWatermarkService, PushNotificationService],
+  providers: [PdfWatermarkService, PushNotificationService, BrandingService],
+  exports: [PdfWatermarkService, PushNotificationService, BrandingService],
 })
 export class ContentModule {}
