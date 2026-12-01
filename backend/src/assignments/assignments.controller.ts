@@ -62,7 +62,7 @@ export class AssignmentsController {
     @UploadedFile() file: Express.Multer.File,
     @Req() req: any,
   ) {
-    return this.assignmentsService.submit(assignmentId, req.user.id, dto, file);
+    return this.assignmentsService.submit(assignmentId, req.user, dto, file);
   }
 
   @Get('assignments/:id/submissions')

@@ -7,12 +7,14 @@ import LoadingSkeleton from '../../components/feedback/LoadingSkeleton';
 import StatusBadge from '../../components/feedback/StatusBadge';
 import { formatLKR } from '../../utils/formatters';
 import { formatColomboDate } from '../../utils/colomboTime';
+import { getDefaultFeeForGrade } from '../../utils/subjects';
 
 export default function StudentFeesPage() {
-  const { refreshMe } = useLMSAuth();
+  const { user, refreshMe } = useLMSAuth();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
-  const [amount, setAmount] = useState('2500');
+  const [amount, setAmount] = useState(String(getDefaultFeeForGrade(user?.grade)));
+  const [selectedClassId, setSelectedClassId] = useState('');
   const [month, setMonth] = useState(
     new Date().toLocaleString('en-US', { month: 'long' }),
   );
@@ -23,6 +25,13 @@ export default function StudentFeesPage() {
     try {
       const res = await contentService.getMyPayments();
       setData(res);
+      if (res?.enrolledClasses?.length) {
+        const firstCls = res.enrolledClasses[0];
+        setSelectedClassId((prev) => prev || firstCls.id);
+        setAmount(String(firstCls.fee || res?.status?.expectedMonthlyFee || getDefaultFeeForGrade(user?.grade)));
+      } else if (res?.status?.expectedMonthlyFee) {
+        setAmount(String(res.status.expectedMonthlyFee));
+      }
     } finally {
       setLoading(false);
     }
@@ -45,6 +54,7 @@ export default function StudentFeesPage() {
       formData.append('amount', amount);
       formData.append('month', month);
       formData.append('year', String(new Date().getFullYear()));
+      if (selectedClassId) formData.append('classId', selectedClassId);
       await contentService.uploadReceipt(formData);
       toast.success('Receipt submitted for teacher verification');
       setFile(null);
@@ -112,6 +122,26 @@ export default function StudentFeesPage() {
         className="rounded-3xl border border-slate-100 bg-white p-4 shadow-xs space-y-3"
       >
         <h3 className="text-sm font-bold text-slate-900">Upload Bank Deposit Slip</h3>
+        {(data?.enrolledClasses || []).length > 0 && (
+          <div>
+            <label className="text-[11px] font-semibold text-slate-600">Class / Subject</label>
+            <select
+              value={selectedClassId}
+              onChange={(e) => {
+                setSelectedClassId(e.target.value);
+                const matched = (data?.enrolledClasses || []).find((c) => c.id === e.target.value);
+                if (matched?.fee) setAmount(String(matched.fee));
+              }}
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+            >
+              {(data?.enrolledClasses || []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({formatLKR(c.fee)}/mo)
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-2.5">
           <div>
             <label className="text-[11px] font-semibold text-slate-600">
@@ -170,6 +200,9 @@ export default function StudentFeesPage() {
               <p className="font-bold text-slate-900">
                 {formatLKR(p.amount)} • {p.month} {p.year}
               </p>
+              {p.className && (
+                <p className="text-[11px] font-semibold text-indigo-600">{p.className}</p>
+              )}
               {p.reviewNotes && (
                 <p className="text-[11px] text-slate-500">{p.reviewNotes}</p>
               )}

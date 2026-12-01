@@ -138,11 +138,11 @@ self.addEventListener('push', (event) => {
     }
   }
 
-  const title = payload.title || 'MW Tuition LMS';
+  const title = payload.title || 'MW Learn Tuition LMS';
   const options = {
     body: payload.body,
-    icon: payload.icon || '/lms/icons/logo.svg',
-    badge: payload.badge || '/lms/icons/logo.svg',
+    icon: payload.icon || '/lms/icons/icon-192.png',
+    badge: payload.badge || '/lms/icons/favicon.png',
     vibrate: [200, 100, 200, 100, 300],
     tag: payload.tag || 'mw-tuition-alert',
     renotify: true,

@@ -108,7 +108,7 @@ export class QuizzesController {
   @Post('quizzes/:id/attempts')
   @Roles('student')
   startOrResumeAttempt(@Param('id') id: string, @Req() req: any) {
-    return this.quizzesService.startOrResumeAttempt(id, req.user.id);
+    return this.quizzesService.startOrResumeAttempt(id, req.user);
   }
 
   @Patch('quiz-attempts/:id/answers')

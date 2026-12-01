@@ -229,13 +229,14 @@ export class ResultsService {
     // Assignment & Quiz progress metrics for the report card
     const classes = await this.classRepo.find({ relations: ['students'] });
     const norm = normalizeGrade(student.grade);
-    const classIds = classes
-      .filter(
-        (c) =>
-          c.students?.some((s) => s.id === student.id) ||
-          (norm && normalizeGrade(c.grade) === norm),
-      )
-      .map((c) => c.id);
+    const explicitlyEnrolled = classes.filter((c) =>
+      c.students?.some((s) => s.id === student.id),
+    );
+    const classIds = (
+      explicitlyEnrolled.length > 0
+        ? explicitlyEnrolled
+        : classes.filter((c) => norm && normalizeGrade(c.grade) === norm)
+    ).map((c) => c.id);
 
     const assignments =
       classIds.length > 0

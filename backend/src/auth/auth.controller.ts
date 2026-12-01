@@ -1,4 +1,17 @@
-import { Body, Controller, Get, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Patch,
+  Post,
+  Put,
+  Req,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { ChangePasswordDto, LoginDto, RegisterDto } from './dto/auth.dto';
@@ -48,3 +61,42 @@ export class AuthController {
   }
 }
 
+@ApiTags('Users Profile')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
+@Controller('api/users')
+export class UsersController {
+  constructor(private readonly authService: AuthService) {}
+
+  @Get('profile')
+  async getProfile(@Req() req: any) {
+    const user = await this.authService.getMe(req.user.id);
+    return { user };
+  }
+
+  @Put('profile')
+  async putProfile(@Req() req: any, @Body() data: any) {
+    const user = await this.authService.updateProfile(req.user.id, data);
+    return { user };
+  }
+
+  @Patch('profile')
+  async patchProfile(@Req() req: any, @Body() data: any) {
+    const user = await this.authService.updateProfile(req.user.id, data);
+    return { user };
+  }
+
+  @Post('profile-picture')
+  @UseInterceptors(FileInterceptor('profilePicture', { storage: memoryStorage() }))
+  async uploadProfilePicture(
+    @Req() req: any,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    const user = await this.authService.updateProfilePicture(req.user.id, file);
+    return {
+      profile_picture: user.profilePicture,
+      profilePicture: user.profilePicture,
+      user,
+    };
+  }
+}

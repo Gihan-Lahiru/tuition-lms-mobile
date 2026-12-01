@@ -26,9 +26,11 @@ import * as fs from 'fs';
 import { Payment } from '../database/entities/payment.entity';
 import { User } from '../database/entities/user.entity';
 import { Notification } from '../database/entities/notification.entity';
+import { Class } from '../database/entities/class.entity';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { getFeeForGrade, normalizeGrade } from '../common/utils/grade.util';
 import {
   ensureUploadSubdir,
   sanitizeFilename,
@@ -49,6 +51,7 @@ export class PaymentsController {
     @InjectRepository(User) private readonly userRepo: Repository<User>,
     @InjectRepository(Notification)
     private readonly notifRepo: Repository<Notification>,
+    @InjectRepository(Class) private readonly classRepo: Repository<Class>,
   ) {}
 
   @Get('my-payments')
@@ -58,6 +61,19 @@ export class PaymentsController {
       where: { userId: req.user.id },
       order: { createdAt: 'DESC' },
     });
+
+    const allClasses = await this.classRepo.find({ relations: ['students'] });
+    const classMap = new Map(allClasses.map((c) => [c.id, c]));
+    const userNormGrade = normalizeGrade(user?.grade);
+    const enrolledClasses = allClasses.filter(
+      (c) =>
+        c.students?.some((s) => s.id === req.user.id) ||
+        (userNormGrade && normalizeGrade(c.grade) === userNormGrade),
+    );
+    const expectedMonthlyFee =
+      enrolledClasses.length > 0
+        ? enrolledClasses[0].fee || getFeeForGrade(user?.grade)
+        : getFeeForGrade(user?.grade);
 
     const now = new Date();
     const dueDate = user?.paymentDueDate ? new Date(user.paymentDueDate) : null;
@@ -75,12 +91,29 @@ export class PaymentsController {
         paymentDueDate: user?.paymentDueDate || null,
         dashboardAccess: user?.dashboardAccess ?? false,
         graceDaysRemaining,
+        expectedMonthlyFee,
+        grade: user?.grade || '',
+        tuitionClass: user?.tuitionClass || '',
         isLocked:
           user?.role === 'student' &&
           (!user.dashboardAccess ||
             Boolean(dueDate && user.paymentStatus !== 'paid' && now > dueDate)),
       },
-      payments,
+      enrolledClasses: enrolledClasses.map((c) => ({
+        id: c.id,
+        name: c.name,
+        grade: c.grade,
+        subject: c.subject,
+        fee: c.fee || getFeeForGrade(c.grade),
+      })),
+      payments: payments.map((p) => {
+        const cls = p.classId ? classMap.get(p.classId) : undefined;
+        return {
+          ...p,
+          className: cls?.name || user?.tuitionClass || '',
+          subject: cls?.subject || '',
+        };
+      }),
     };
   }
 

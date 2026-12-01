@@ -83,13 +83,14 @@ export class AssignmentsService {
 
     const classes = await this.classRepo.find({ relations: ['students'] });
     const normGrade = normalizeGrade(user.grade);
-    const matchingClassIds = classes
-      .filter(
-        (c) =>
-          c.students?.some((s) => s.id === user.id) ||
-          (normGrade && normalizeGrade(c.grade) === normGrade),
-      )
-      .map((c) => c.id);
+    const explicitlyEnrolled = classes.filter((c) =>
+      c.students?.some((s) => s.id === user.id),
+    );
+    const matchingClassIds = (
+      explicitlyEnrolled.length > 0
+        ? explicitlyEnrolled
+        : classes.filter((c) => normGrade && normalizeGrade(c.grade) === normGrade)
+    ).map((c) => c.id);
 
     if (matchingClassIds.length === 0) {
       return {
@@ -167,15 +168,29 @@ export class AssignmentsService {
 
   async submit(
     assignmentId: string,
-    studentId: string,
+    user: { id: string; role?: string; grade?: string } | string,
     dto: SubmitAssignmentDto,
     file?: Express.Multer.File,
   ) {
+    const studentId = typeof user === 'string' ? user : user.id;
     const assignment = await this.assignmentRepo.findOne({
       where: { id: assignmentId },
+      relations: ['class', 'class.students'],
     });
     if (!assignment) {
       throw new NotFoundException('Assignment not found');
+    }
+
+    if (typeof user !== 'string' && user.role === 'student') {
+      const cls = assignment.class;
+      const enrolled = cls?.students?.some((s) => s.id === studentId);
+      const gradeMatch =
+        user.grade && cls?.grade && normalizeGrade(user.grade) === normalizeGrade(cls.grade);
+      if (!enrolled && !gradeMatch) {
+        throw new ForbiddenException(
+          'This assignment belongs to a different grade or subject',
+        );
+      }
     }
 
     const answerText = dto.answerText?.trim() || '';

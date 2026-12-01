@@ -40,6 +40,7 @@ export const contentService = {
       params: inline ? { inline: 'true' } : {},
       responseType: 'blob',
     }),
+  deleteNote: (id) => apiClient.delete(`/notes/${id}`).then((r) => r.data),
 
   listVideos: (grade) =>
     apiClient.get('/videos', { params: grade ? { grade } : {} }).then((r) => r.data),

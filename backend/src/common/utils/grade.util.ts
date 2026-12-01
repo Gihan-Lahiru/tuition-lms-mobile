@@ -12,14 +12,46 @@ export const DEFAULT_GRADE_SCALE: GradeThreshold[] = [
 ];
 
 /**
- * Normalizes strings like "Grade 6", "6", "grade-06" -> "6" for consistent matching.
+ * Normalizes grade and A/L subject strings consistently across the Science,
+ * A/L Chemistry, and A/L Biology curriculum.
+ * Examples:
+ *  - "Grade 10", "10", "Grade 10 Science" -> "10"
+ *  - "A/L Chemistry", "Grade 12 Chemistry", "al-chemistry" -> "al-chemistry"
+ *  - "A/L Biology", "Grade 12 Biology", "al-biology" -> "al-biology"
  */
 export function normalizeGrade(raw?: string | null): string {
   if (!raw) return '';
-  const cleaned = String(raw).trim().replace(/^grade[\s\-_]*/i, '').trim();
+  const lower = String(raw).trim().toLowerCase();
+  if (!lower || lower === 'all') return lower === 'all' ? 'all' : '';
+
+  if (lower.includes('chem')) return 'al-chemistry';
+  if (lower.includes('bio')) return 'al-biology';
+  if (lower.includes('a/l') || lower === 'al') return 'al';
+
+  const cleaned = lower.replace(/^grade[\s\-_]*/i, '').trim();
   const digits = cleaned.match(/\d+/);
   if (digits) return String(parseInt(digits[0], 10));
-  return cleaned.toLowerCase();
+  return cleaned;
+}
+
+export function getFeeForGrade(grade?: string | null): number {
+  const norm = normalizeGrade(grade);
+  if (norm === 'al-chemistry' || norm === 'al-biology' || norm === 'al' || norm === '12' || norm === '13') {
+    return 2300;
+  }
+  const num = parseInt(norm, 10);
+  if (num >= 10 && num <= 11) return 1500;
+  if (num >= 6 && num <= 9) return 1000;
+  return 1500;
+}
+
+export function getSubjectForGrade(grade?: string | null): string {
+  const norm = normalizeGrade(grade);
+  if (norm === 'al-chemistry') return 'A/L Chemistry';
+  if (norm === 'al-biology') return 'A/L Biology';
+  if (norm === '10' || norm === '11') return 'O/L Science';
+  if (['6', '7', '8', '9'].includes(norm)) return 'Science';
+  return 'Science';
 }
 
 export function calculatePercentage(marks: number, maxMarks: number): number {
@@ -72,9 +104,6 @@ export function computeAttendanceStats(
   }
 
   const totalSessions = records.length;
-  // Numerator: present + late + (excused treated as attended when excluded from penalty? Wait: standard rule:
-  // If countExcusedInDenominator=false, excused sessions are excluded from denominator and numerator;
-  // If true, attended = present + late, excused does not count as attended unless waived -> keep formula explicit!)
   const denominator = countExcused
     ? totalSessions
     : Math.max(0, totalSessions - excusedCount);
@@ -96,4 +125,3 @@ export function computeAttendanceStats(
       : '(present + late) / (totalSessions - excused)',
   };
 }
-

@@ -151,6 +151,7 @@ export default function StudyHubPage() {
                   <div>
                     <div className="flex flex-wrap gap-1.5">
                       <StatusBadge label={p.type || 'Paper'} tone="blue" />
+                      {p.subject && <StatusBadge label={p.subject} tone="indigo" />}
                       {p.year && <StatusBadge label={p.year} tone="slate" />}
                     </div>
                     <h3 className="mt-2 text-sm font-bold text-slate-900">
@@ -202,7 +203,10 @@ export default function StudyHubPage() {
                 key={n.id}
                 className="rounded-3xl border border-slate-100 bg-white p-4 shadow-xs"
               >
-                <StatusBadge label={n.topic || 'Note'} tone="indigo" />
+                <div className="flex flex-wrap gap-1.5">
+                  <StatusBadge label={n.topic || 'Note'} tone="indigo" />
+                  {n.subject && <StatusBadge label={n.subject} tone="blue" />}
+                </div>
                 <h3 className="mt-2 text-sm font-bold text-slate-900">{n.title}</h3>
                 <p className="mt-0.5 text-xs text-slate-500">{n.grade}</p>
                 <div className="mt-3 grid grid-cols-2 gap-2">

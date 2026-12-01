@@ -161,10 +161,21 @@ export class QuizzesService {
       order: { createdAt: 'DESC' },
     });
 
+    const classes = await this.classRepo.find({ relations: ['students'] });
+    const enrolledClassIds = new Set(
+      classes
+        .filter((c) => c.students?.some((s) => s.id === user.id))
+        .map((c) => c.id),
+    );
     const userNormGrade = normalizeGrade(user.grade);
     const filtered = isTeacher
       ? quizzes
-      : quizzes.filter((q) => !userNormGrade || normalizeGrade(q.grade) === userNormGrade);
+      : quizzes.filter((q) => {
+          if (enrolledClassIds.size > 0 && q.classId) {
+            return enrolledClassIds.has(q.classId);
+          }
+          return Boolean(userNormGrade && normalizeGrade(q.grade) === userNormGrade);
+        });
 
     const quizIds = filtered.map((q) => q.id);
     const attempts =
@@ -224,10 +235,35 @@ export class QuizzesService {
     });
   }
 
+  private async verifyStudentQuizAccess(
+    quiz: Quiz,
+    user: { id?: string; role?: string; grade?: string },
+  ) {
+    const isTeacher = user.role === 'teacher' || user.role === 'admin';
+    if (isTeacher || !user.id) return;
+
+    const classes = await this.classRepo.find({ relations: ['students'] });
+    const enrolledClassIds = new Set(
+      classes
+        .filter((c) => c.students?.some((s) => s.id === user.id))
+        .map((c) => c.id),
+    );
+    if (enrolledClassIds.size > 0 && quiz.classId) {
+      if (!enrolledClassIds.has(quiz.classId)) {
+        throw new ForbiddenException('This quiz belongs to a different grade or subject');
+      }
+      return;
+    }
+    const userNorm = normalizeGrade(user.grade);
+    if (userNorm && normalizeGrade(quiz.grade) !== userNorm) {
+      throw new ForbiddenException('This quiz belongs to a different grade or subject');
+    }
+  }
+
   /**
    * Returns quiz structure; strips all answer key booleans and explanations from students!
    */
-  async getQuizDetails(quizId: string, user: { role: string }) {
+  async getQuizDetails(quizId: string, user: { id?: string; role: string; grade?: string }) {
     const quiz = await this.quizRepo.findOne({
       where: { id: quizId },
       relations: ['questions', 'questions.options', 'class'],
@@ -238,6 +274,7 @@ export class QuizzesService {
     if (!isTeacher && !quiz.isPublished) {
       throw new ForbiddenException('This quiz is not currently published');
     }
+    await this.verifyStudentQuizAccess(quiz, user);
 
     const questions = [...(quiz.questions || [])]
       .sort((a, b) => a.orderIndex - b.orderIndex)
@@ -343,7 +380,11 @@ export class QuizzesService {
     };
   }
 
-  async startOrResumeAttempt(quizId: string, studentId: string) {
+  async startOrResumeAttempt(
+    quizId: string,
+    user: { id: string; role?: string; grade?: string } | string,
+  ) {
+    const studentId = typeof user === 'string' ? user : user.id;
     const quiz = await this.quizRepo.findOne({
       where: { id: quizId },
       relations: ['questions', 'questions.options'],
@@ -351,6 +392,9 @@ export class QuizzesService {
     if (!quiz) throw new NotFoundException('Quiz not found');
     if (!quiz.isPublished) {
       throw new ForbiddenException('Quiz is not published');
+    }
+    if (typeof user !== 'string') {
+      await this.verifyStudentQuizAccess(quiz, user);
     }
 
     const now = new Date();

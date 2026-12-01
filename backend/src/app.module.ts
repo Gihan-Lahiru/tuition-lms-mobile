@@ -14,6 +14,7 @@ import { PdfWatermarkService } from './common/services/pdf-watermark.service';
 import { InitLmsSchema1731400000000 } from './database/migrations/1731400000000-InitLmsSchema';
 import { AddMultipleChoiceQuizSupport1731450000000 } from './database/migrations/1731450000000-AddMultipleChoiceQuizSupport';
 import { AddPushSubscriptions1731500000000 } from './database/migrations/1731500000000-AddPushSubscriptions';
+import { AddMessagesTable1731550000000 } from './database/migrations/1731550000000-AddMessagesTable';
 
 import { User } from './database/entities/user.entity';
 import { Class } from './database/entities/class.entity';
@@ -68,6 +69,7 @@ const ALL_MIGRATIONS = [
   InitLmsSchema1731400000000,
   AddMultipleChoiceQuizSupport1731450000000,
   AddPushSubscriptions1731500000000,
+  AddMessagesTable1731550000000,
 ];
 
 @Module({

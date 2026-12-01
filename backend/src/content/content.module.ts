@@ -8,6 +8,7 @@ import { Notification } from '../database/entities/notification.entity';
 import { PushSubscription } from '../database/entities/push-subscription.entity';
 import { Message } from '../database/entities/message.entity';
 import { User } from '../database/entities/user.entity';
+import { Class } from '../database/entities/class.entity';
 import { ContentController } from './content.controller';
 import { VideosController } from './videos.controller';
 import { PaymentsController } from './payments.controller';
@@ -29,6 +30,7 @@ import { BrandingService } from './branding.service';
       PushSubscription,
       Message,
       User,
+      Class,
     ]),
   ],
   controllers: [

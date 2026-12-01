@@ -6,6 +6,7 @@ import UpdatePrompt from '../pwa/UpdatePrompt';
 import OfflineFallback from '../pwa/OfflineFallback';
 import InstallInstructions from '../pwa/InstallInstructions';
 import { contentService } from '../services/contentService';
+import pushNotificationService from '../services/pushNotificationService';
 import { useLMSAuth } from '../context/LMSAuthContext';
 
 export default function LMSLayout({
@@ -28,6 +29,14 @@ export default function LMSLayout({
       .listNotifications()
       .then((list) => setUnreadCount(list.filter((n) => !n.isRead).length))
       .catch(() => {});
+
+    // Silently re-sync push subscription with this account if already permitted
+    if (
+      pushNotificationService.isSupported() &&
+      pushNotificationService.getPermission() === 'granted'
+    ) {
+      pushNotificationService.subscribe().catch(() => {});
+    }
   }, [user]);
 
   return (

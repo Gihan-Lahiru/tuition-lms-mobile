@@ -5,6 +5,7 @@ import { Eye, EyeOff, ShieldCheck, UserPlus, LogIn, Sparkles } from 'lucide-reac
 import { useLMSAuth } from '../../context/LMSAuthContext';
 import InstallLMSButton from '../../pwa/InstallLMSButton';
 import LMSLogo from '../../components/branding/LMSLogo';
+import { LMS_GRADE_OPTIONS } from '../../utils/subjects';
 
 export default function AuthScreen() {
   const { login, register } = useLMSAuth();
@@ -83,7 +84,7 @@ export default function AuthScreen() {
               MW Tuition LMS
             </h1>
             <p className="mt-1 text-xs text-blue-100/90 leading-relaxed">
-              Past Papers • Timed Quizzes • Notes • Attendance
+              Grade 6–11 Science • A/L Chemistry &amp; Biology
             </p>
           </div>
         </div>
@@ -143,13 +144,11 @@ export default function AuthScreen() {
                       onChange={(e) => setForm({ ...form, grade: e.target.value })}
                       className="mt-1 w-full rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition font-medium text-slate-700"
                     >
-                      {['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11'].map(
-                        (g) => (
-                          <option key={g} value={g}>
-                            {g}
-                          </option>
-                        ),
-                      )}
+                      {LMS_GRADE_OPTIONS.map((g) => (
+                        <option key={g} value={g}>
+                          {g}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
@@ -216,11 +215,11 @@ export default function AuthScreen() {
             </button>
           </form>
 
-          {/* Quick Demo Test Access (Subtle, Clean Cards) */}
+          {/* Quick Subject Account Switcher (Password: Demo@1234) */}
           <div className="mt-5 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
               <ShieldCheck className="h-4 w-4 text-blue-600" />
-              <span>One-Tap Demo Login (Password: Demo@1234)</span>
+              <span>Quick Account Access (Password: Demo@1234)</span>
             </div>
             <div className="mt-2.5 grid grid-cols-1 gap-1.5">
               <button
@@ -229,9 +228,31 @@ export default function AuthScreen() {
                 onClick={() => quickDemoLogin('student@mwtuition.lk')}
                 className="flex items-center justify-between rounded-xl bg-blue-50/80 px-3 py-2 text-left text-xs font-medium text-blue-950 hover:bg-blue-100 transition"
               >
-                <span>Student Portal (Kavindu)</span>
+                <span>Kavindu Perera (Grade 10 Science)</span>
                 <span className="rounded-lg bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                  Student
+                  O/L Sci
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => quickDemoLogin('tharindu@mwtuition.lk')}
+                className="flex items-center justify-between rounded-xl bg-purple-50/80 px-3 py-2 text-left text-xs font-medium text-purple-950 hover:bg-purple-100 transition"
+              >
+                <span>Tharindu Bandara (A/L Chemistry)</span>
+                <span className="rounded-lg bg-purple-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                  A/L Chem
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => quickDemoLogin('dilmi@mwtuition.lk')}
+                className="flex items-center justify-between rounded-xl bg-emerald-50/80 px-3 py-2 text-left text-xs font-medium text-emerald-950 hover:bg-emerald-100 transition"
+              >
+                <span>Dilmi Fernando (A/L Biology)</span>
+                <span className="rounded-lg bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                  A/L Bio
                 </span>
               </button>
               <button
@@ -240,7 +261,7 @@ export default function AuthScreen() {
                 onClick={() => quickDemoLogin('teacher@mwtuition.lk')}
                 className="flex items-center justify-between rounded-xl bg-indigo-50/80 px-3 py-2 text-left text-xs font-medium text-indigo-950 hover:bg-indigo-100 transition"
               >
-                <span>Teacher Console (Mr. Maleesha)</span>
+                <span>Maleesha Wickramasinghe (Teacher)</span>
                 <span className="rounded-lg bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white">
                   Teacher
                 </span>
@@ -251,7 +272,7 @@ export default function AuthScreen() {
                 onClick={() => quickDemoLogin('overdue@mwtuition.lk')}
                 className="flex items-center justify-between rounded-xl bg-amber-50/80 px-3 py-2 text-left text-xs font-medium text-amber-950 hover:bg-amber-100 transition"
               >
-                <span>Payment Grace Lock Demo</span>
+                <span>Kasun Bandara (Unpaid Grace Lock)</span>
                 <span className="rounded-lg bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white">
                   Locked
                 </span>

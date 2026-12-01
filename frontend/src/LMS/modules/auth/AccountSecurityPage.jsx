@@ -18,6 +18,7 @@ import apiClient from '../../services/apiClient';
 import { useLMSAuth } from '../../context/LMSAuthContext';
 import InstallLMSButton from '../../pwa/InstallLMSButton';
 import UserAvatar from '../../components/user/UserAvatar';
+import { LMS_GRADE_OPTIONS } from '../../utils/subjects';
 
 const createImage = (url) =>
   new Promise((resolve, reject) => {
@@ -243,13 +244,13 @@ export default function AccountSecurityPage() {
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-slate-700">Grade</label>
+            <label className="text-xs font-semibold text-slate-700">Grade / Subject Stream</label>
             <select
               value={profileForm.grade}
               onChange={(e) => setProfileForm({ ...profileForm, grade: e.target.value })}
               className="mt-1 w-full rounded-2xl border border-slate-200 bg-white px-2 py-2.5 text-xs font-semibold outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition text-slate-800"
             >
-              {['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11'].map((g) => (
+              {LMS_GRADE_OPTIONS.map((g) => (
                 <option key={g} value={g}>{g}</option>
               ))}
             </select>
@@ -257,9 +258,9 @@ export default function AccountSecurityPage() {
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-slate-700">School / Branch</label>
+          <label className="text-xs font-semibold text-slate-700">Institute / Branch</label>
           <input
-            placeholder="e.g. Royal College / Colombo Branch"
+            placeholder="e.g. Prebhashi Hettipola / Focus Hadungamuwa"
             value={profileForm.institute}
             onChange={(e) => setProfileForm({ ...profileForm, institute: e.target.value })}
             className="mt-1 w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition text-slate-800"

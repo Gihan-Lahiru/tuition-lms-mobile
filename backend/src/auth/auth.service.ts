@@ -8,16 +8,30 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
+import * as path from 'path';
+import * as fs from 'fs';
 import { v4 as uuid } from 'uuid';
 import { User } from '../database/entities/user.entity';
+import { Class } from '../database/entities/class.entity';
 import { ChangePasswordDto, LoginDto, RegisterDto } from './dto/auth.dto';
-import { normalizeGrade } from '../common/utils/grade.util';
+import {
+  getFeeForGrade,
+  getSubjectForGrade,
+  normalizeGrade,
+} from '../common/utils/grade.util';
+import {
+  ensureUploadSubdir,
+  sanitizeFilename,
+  validateUploadedFile,
+} from '../common/utils/file-validation.util';
 
 @Injectable()
 export class AuthService {
   constructor(
     @InjectRepository(User)
     private readonly usersRepo: Repository<User>,
+    @InjectRepository(Class)
+    private readonly classRepo: Repository<Class>,
     private readonly jwtService: JwtService,
   ) {}
 
@@ -35,7 +49,35 @@ export class AuthService {
       ...safe,
       isGraceLocked: Boolean(graceExpired),
       normalizedGrade: normalizeGrade(safe.grade),
+      subjectArea: getSubjectForGrade(safe.grade),
+      expectedFee: getFeeForGrade(safe.grade),
     };
+  }
+
+  /**
+   * Automatically links a student to the classes matching their grade/subject
+   * so notes, papers, videos, assignments, quizzes, and announcements remain
+   * strictly aligned to the student's enrolled subject area.
+   */
+  async syncStudentEnrollments(user: User): Promise<void> {
+    if (user.role !== 'student') return;
+    const targetNorm = normalizeGrade(user.grade);
+    if (!targetNorm) return;
+
+    const classes = await this.classRepo.find({ relations: ['students'] });
+    for (const cls of classes) {
+      const clsNorm = normalizeGrade(cls.grade);
+      const isMatch = clsNorm === targetNorm;
+      const alreadyEnrolled = (cls.students || []).some((s) => s.id === user.id);
+
+      if (isMatch && !alreadyEnrolled) {
+        cls.students = [...(cls.students || []), user];
+        await this.classRepo.save(cls);
+      } else if (!isMatch && alreadyEnrolled) {
+        cls.students = (cls.students || []).filter((s) => s.id !== user.id);
+        await this.classRepo.save(cls);
+      }
+    }
   }
 
   async login(dto: LoginDto) {
@@ -78,15 +120,22 @@ export class AuthService {
     const dueDate = new Date();
     dueDate.setDate(dueDate.getDate() + 14); // Standard 14-day grace period
 
+    const grade = dto.grade?.trim() || 'Grade 10';
+    const subjectArea = getSubjectForGrade(grade);
+    const defaultTuitionClass =
+      grade.toLowerCase().includes('a/l')
+        ? grade
+        : `${grade} ${subjectArea === 'O/L Science' ? 'Science' : subjectArea}`;
+
     const user = this.usersRepo.create({
       id: uuid(),
       email,
       name: dto.name.trim(),
       password: hashedPassword,
       role: 'student',
-      grade: dto.grade || 'Grade 10',
-      phone: dto.phone,
-      tuitionClass: dto.tuitionClass,
+      grade,
+      phone: dto.phone?.trim(),
+      tuitionClass: dto.tuitionClass?.trim() || defaultTuitionClass,
       emailVerified: true,
       approvalStatus: 'pending',
       status: 'active',
@@ -96,6 +145,7 @@ export class AuthService {
     });
 
     await this.usersRepo.save(user);
+    await this.syncStudentEnrollments(user);
 
     const sessionId = uuid();
     user.currentSessionId = sessionId;
@@ -145,18 +195,53 @@ export class AuthService {
 
   async updateProfile(
     userId: string,
-    data: { name?: string; phone?: string; institute?: string; grade?: string },
+    data: {
+      name?: string;
+      phone?: string;
+      institute?: string;
+      grade?: string;
+      tuitionClass?: string;
+    },
   ) {
     const user = await this.usersRepo.findOne({ where: { id: userId } });
     if (!user) {
       throw new UnauthorizedException('User not found');
     }
-    if (data.name) user.name = data.name.trim();
+    const gradeChanged =
+      data.grade !== undefined && data.grade.trim() !== user.grade;
+
+    if (data.name?.trim()) user.name = data.name.trim();
     if (data.phone !== undefined) user.phone = data.phone.trim();
     if (data.institute !== undefined) user.institute = data.institute.trim();
-    if (data.grade !== undefined) user.grade = data.grade.trim();
+    if (data.grade !== undefined && data.grade.trim()) {
+      user.grade = data.grade.trim();
+      const subj = getSubjectForGrade(user.grade);
+      user.tuitionClass = user.grade.toLowerCase().includes('a/l')
+        ? user.grade
+        : `${user.grade} ${subj === 'O/L Science' ? 'Science' : subj}`;
+    }
+    if (data.tuitionClass !== undefined && data.tuitionClass.trim()) {
+      user.tuitionClass = data.tuitionClass.trim();
+    }
+
+    await this.usersRepo.save(user);
+    if (gradeChanged) {
+      await this.syncStudentEnrollments(user);
+    }
+    return this.sanitizeUser(user);
+  }
+
+  async updateProfilePicture(userId: string, file: Express.Multer.File) {
+    validateUploadedFile(file, ['image/jpeg', 'image/png', 'image/webp']);
+    const user = await this.usersRepo.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+    const dir = ensureUploadSubdir('profiles');
+    const filename = `${userId}_${Date.now()}_${sanitizeFilename(file.originalname)}`;
+    fs.writeFileSync(path.join(dir, filename), file.buffer);
+    user.profilePicture = `/uploads/profiles/${filename}`;
     await this.usersRepo.save(user);
     return this.sanitizeUser(user);
   }
 }
-

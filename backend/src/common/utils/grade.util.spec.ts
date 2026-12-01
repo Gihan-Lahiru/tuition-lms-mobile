@@ -2,15 +2,31 @@ import {
   calculatePercentage,
   computeAttendanceStats,
   computeGradeLetter,
+  getFeeForGrade,
+  getSubjectForGrade,
   normalizeGrade,
 } from './grade.util';
 
 describe('Grade & Attendance Deterministic Utilities', () => {
-  test('normalizes grade strings uniformly', () => {
+  test('normalizes grade and A/L subject strings uniformly', () => {
     expect(normalizeGrade('Grade 10')).toBe('10');
     expect(normalizeGrade('grade-06')).toBe('6');
     expect(normalizeGrade('11')).toBe('11');
+    expect(normalizeGrade('A/L Chemistry')).toBe('al-chemistry');
+    expect(normalizeGrade('Grade 12 Chemistry')).toBe('al-chemistry');
+    expect(normalizeGrade('A/L Biology')).toBe('al-biology');
     expect(normalizeGrade('')).toBe('');
+  });
+
+  test('maps tuition subject area and monthly fees by grade', () => {
+    expect(getSubjectForGrade('Grade 8')).toBe('Science');
+    expect(getSubjectForGrade('Grade 10')).toBe('O/L Science');
+    expect(getSubjectForGrade('A/L Chemistry')).toBe('A/L Chemistry');
+    expect(getSubjectForGrade('A/L Biology')).toBe('A/L Biology');
+    expect(getFeeForGrade('Grade 8')).toBe(1000);
+    expect(getFeeForGrade('Grade 10')).toBe(1500);
+    expect(getFeeForGrade('A/L Chemistry')).toBe(2300);
+    expect(getFeeForGrade('A/L Biology')).toBe(2300);
   });
 
   test('computes deterministic percentages clamped between 0 and maxMarks', () => {

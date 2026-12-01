@@ -1,7 +1,9 @@
 import { NestFactory } from '@nestjs/core';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { json, urlencoded } from 'express';
+import { json, urlencoded, static as expressStatic } from 'express';
+import * as path from 'path';
+import * as fs from 'fs';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -33,6 +35,12 @@ async function bootstrap() {
       transform: true,
     }),
   );
+
+  // Serve ONLY public profile avatars safely; keep papers, notes, and receipts protected behind JWT guards
+  const uploadRoot = process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads');
+  const profilesDir = path.join(uploadRoot, 'profiles');
+  fs.mkdirSync(profilesDir, { recursive: true });
+  app.use('/uploads/profiles', expressStatic(profilesDir));
 
   // Health probe without exposing internal secrets or PII
   const http = app.getHttpAdapter().getInstance();

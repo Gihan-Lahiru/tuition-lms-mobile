@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import {
   Award,
+  BellRing,
   BookOpen,
   Calendar,
   CalendarCheck,
@@ -23,16 +25,20 @@ import { quizService } from '../../services/quizService';
 import { resultService } from '../../services/resultService';
 import { attendanceService } from '../../services/attendanceService';
 import { contentService } from '../../services/contentService';
+import pushNotificationService from '../../services/pushNotificationService';
 import AttendanceRing from '../../components/charts/AttendanceRing';
 import StatusBadge from '../../components/feedback/StatusBadge';
 import LoadingSkeleton from '../../components/feedback/LoadingSkeleton';
 import InstallLMSButton from '../../pwa/InstallLMSButton';
 import UserAvatar from '../../components/user/UserAvatar';
 import { formatColomboDateTime } from '../../utils/colomboTime';
+import { formatGradeDisplay, getSubjectAreaForGrade } from '../../utils/subjects';
 
 export default function StudentDashboardPage() {
   const { user } = useLMSAuth();
   const [loading, setLoading] = useState(true);
+  const [pushBannerVisible, setPushBannerVisible] = useState(false);
+  const [enablingPush, setEnablingPush] = useState(false);
   const [data, setData] = useState({
     assignments: [],
     assignmentSummary: null,
@@ -42,6 +48,28 @@ export default function StudentDashboardPage() {
     announcements: [],
     paymentStatus: null,
   });
+
+  useEffect(() => {
+    if (
+      pushNotificationService.isSupported() &&
+      pushNotificationService.getPermission() === 'default'
+    ) {
+      setPushBannerVisible(true);
+    }
+  }, []);
+
+  const handleEnablePush = async () => {
+    setEnablingPush(true);
+    try {
+      await pushNotificationService.subscribe();
+      toast.success('Mobile class announcement alerts enabled!');
+      setPushBannerVisible(false);
+    } catch (err) {
+      toast.error(err?.message || 'Could not enable push alerts');
+    } finally {
+      setEnablingPush(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -79,11 +107,9 @@ export default function StudentDashboardPage() {
   const pendingAssignments = data.assignments.filter((a) => !a.submission);
   const monthlyPct = data.attendance?.monthlySummary?.percentage ?? 0;
   const termAvg = data.resultsSummary?.termAveragePercentage;
-  const rawGrade = user?.grade || 'Grade 6';
-  const displayGrade = rawGrade.toString().toLowerCase().startsWith('grade')
-    ? rawGrade
-    : `Grade ${rawGrade}`;
-  const displayName = user?.name || 'Gihan Lahiru';
+  const displayGrade = formatGradeDisplay(user?.grade || 'Grade 10');
+  const displaySubject = user?.tuitionClass || getSubjectAreaForGrade(user?.grade);
+  const displayName = user?.name || 'Student';
   const completionRate = data.assignmentSummary?.completionRate ?? 0;
 
   return (
@@ -110,8 +136,8 @@ export default function StudentDashboardPage() {
                 <span className="truncate">{displayName}</span>
                 <span className="text-base shrink-0">👋</span>
               </h2>
-              <p className="mt-0.5 text-xs font-medium text-blue-100">
-                {displayGrade} • Active Learner
+              <p className="mt-0.5 text-xs font-medium text-blue-100 truncate">
+                {displayGrade} • {displaySubject}
               </p>
             </div>
           </div>
@@ -383,7 +409,34 @@ export default function StudentDashboardPage() {
         </section>
       )}
 
-      {/* ── 8. Install LMS App Banner ── */}
+      {/* ── 8. 1-Tap Mobile Lock-Screen Alert Opt-In ── */}
+      {pushBannerVisible && (
+        <div className="rounded-3xl border border-indigo-200 bg-indigo-50 p-4 flex items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+              <BellRing className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-slate-900">
+                Get Sir’s Announcements on Lock Screen
+              </p>
+              <p className="text-[11px] text-slate-600 leading-snug">
+                Receive instant alerts when online, even when the app is closed.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={enablingPush}
+            onClick={handleEnablePush}
+            className="shrink-0 rounded-xl bg-indigo-600 px-3 py-2 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-60"
+          >
+            {enablingPush ? '...' : 'Enable'}
+          </button>
+        </div>
+      )}
+
+      {/* ── 9. Install LMS App Banner ── */}
       <InstallLMSButton />
     </div>
   );

@@ -5,6 +5,8 @@ import { v4 as uuid } from 'uuid';
 import { Class } from '../database/entities/class.entity';
 import { User } from '../database/entities/user.entity';
 import { Announcement } from '../database/entities/announcement.entity';
+import { Notification } from '../database/entities/notification.entity';
+import { PushNotificationService } from '../content/push-notification.service';
 import { normalizeGrade } from '../common/utils/grade.util';
 
 @Injectable()
@@ -16,6 +18,9 @@ export class ClassesService {
     private readonly userRepo: Repository<User>,
     @InjectRepository(Announcement)
     private readonly announcementRepo: Repository<Announcement>,
+    @InjectRepository(Notification)
+    private readonly notifRepo: Repository<Notification>,
+    private readonly pushService: PushNotificationService,
   ) {}
 
   async findAll() {
@@ -39,11 +44,13 @@ export class ClassesService {
     }
 
     const userNormGrade = normalizeGrade(user.grade);
-    const enrolled = all.filter(
-      (c) =>
-        c.students?.some((s) => s.id === user.id) ||
-        (userNormGrade && normalizeGrade(c.grade) === userNormGrade),
+    const explicitlyEnrolled = all.filter((c) =>
+      c.students?.some((s) => s.id === user.id),
     );
+    const enrolled =
+      explicitlyEnrolled.length > 0
+        ? explicitlyEnrolled
+        : all.filter((c) => userNormGrade && normalizeGrade(c.grade) === userNormGrade);
 
     return enrolled.map((c) => ({
       id: c.id,
@@ -115,14 +122,47 @@ export class ClassesService {
     return this.classRepo.save(entity);
   }
 
-  async getAnnouncements(classId?: string) {
-    if (classId) {
-      return this.announcementRepo.find({
-        where: { classId },
-        order: { createdAt: 'DESC' },
-      });
+  async getAnnouncements(
+    classId?: string,
+    user?: { id: string; role: string; grade?: string },
+  ) {
+    const allAnnouncements = await this.announcementRepo.find({
+      order: { createdAt: 'DESC' },
+    });
+    const classes = await this.classRepo.find({ relations: ['students'] });
+    const classMap = new Map(classes.map((c) => [c.id, c]));
+
+    let list = classId
+      ? allAnnouncements.filter((a) => a.classId === classId)
+      : allAnnouncements;
+
+    if (user && user.role === 'student') {
+      const userNormGrade = normalizeGrade(user.grade);
+      const enrolledIds = new Set(
+        classes
+          .filter((c) => c.students?.some((s) => s.id === user.id))
+          .map((c) => c.id),
+      );
+      const matchingIds =
+        enrolledIds.size > 0
+          ? enrolledIds
+          : new Set(
+              classes
+                .filter((c) => userNormGrade && normalizeGrade(c.grade) === userNormGrade)
+                .map((c) => c.id),
+            );
+      list = list.filter((a) => matchingIds.has(a.classId));
     }
-    return this.announcementRepo.find({ order: { createdAt: 'DESC' } });
+
+    return list.map((a) => {
+      const cls = classMap.get(a.classId);
+      return {
+        ...a,
+        className: cls?.name || null,
+        subject: cls?.subject || null,
+        grade: cls?.grade || null,
+      };
+    });
   }
 
   async createAnnouncement(
@@ -131,16 +171,73 @@ export class ClassesService {
     content: string,
     teacherId: string,
   ) {
-    const cls = await this.classRepo.findOne({ where: { id: classId } });
+    const cls = await this.classRepo.findOne({
+      where: { id: classId },
+      relations: ['students'],
+    });
     if (!cls) throw new NotFoundException('Class not found');
+
+    const cleanTitle = title.trim();
+    const cleanContent = content.trim();
+
     const item = this.announcementRepo.create({
       id: uuid(),
       classId,
-      title,
-      content,
+      title: cleanTitle,
+      content: cleanContent,
       teacherId,
     });
-    return this.announcementRepo.save(item);
+    const saved = await this.announcementRepo.save(item);
+
+    // Resolve all students enrolled in this class (or matching grade fallback)
+    const enrolledIds = new Set(
+      (cls.students || []).filter((s) => s.role === 'student').map((s) => s.id),
+    );
+    const normClsGrade = normalizeGrade(cls.grade);
+    if (normClsGrade) {
+      const gradeStudents = await this.userRepo.find({
+        where: { role: 'student', approvalStatus: 'approved' },
+      });
+      for (const st of gradeStudents) {
+        if (enrolledIds.size === 0 && normalizeGrade(st.grade) === normClsGrade) {
+          enrolledIds.add(st.id);
+        }
+      }
+    }
+
+    const studentIds = Array.from(enrolledIds);
+    if (studentIds.length > 0) {
+      const notifRows = studentIds.map((sid) =>
+        this.notifRepo.create({
+          id: uuid(),
+          userId: sid,
+          title: `${cls.grade} Announcement: ${cleanTitle}`,
+          message: cleanContent,
+          type: 'announcement',
+          isRead: false,
+        }),
+      );
+      await this.notifRepo.save(notifRows);
+    }
+
+    // Dispatch background Web Push notification to phones (works even when app is closed)
+    const pushResult = await this.pushService.sendToUsers(studentIds, {
+      title: `${cls.grade} • ${cleanTitle}`,
+      body: cleanContent,
+      url: '/lms/classes',
+      tag: `announcement-${saved.id}`,
+      data: { type: 'announcement', classId: cls.id, announcementId: saved.id },
+    });
+
+    return {
+      ...saved,
+      className: cls.name,
+      grade: cls.grade,
+      subject: cls.subject,
+      notifiedStudents: studentIds.length,
+      pushSent: pushResult.success,
+      pushFailed: pushResult.failed,
+    };
   }
 }
 

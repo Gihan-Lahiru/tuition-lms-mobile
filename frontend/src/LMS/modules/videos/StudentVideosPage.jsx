@@ -166,10 +166,15 @@ export default function StudentVideosPage() {
 
                 {/* Card Content */}
                 <div className="p-3.5 space-y-2">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
                       {video.grade}
                     </span>
+                    {video.subject && (
+                      <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                        {video.subject}
+                      </span>
+                    )}
                     {video.topic && (
                       <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
                         {video.topic}

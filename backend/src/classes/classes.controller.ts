@@ -23,6 +23,12 @@ class CreateAnnouncementDto {
   @IsString() @IsNotEmpty() content: string;
 }
 
+class CreateClassAnnouncementDto {
+  @IsString() @IsOptional() title?: string;
+  @IsString() @IsOptional() message?: string;
+  @IsString() @IsOptional() content?: string;
+}
+
 @ApiTags('Classes')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -53,8 +59,8 @@ export class ClassesController {
   }
 
   @Get('announcements/list')
-  getAnnouncements(@Query('classId') classId?: string) {
-    return this.classesService.getAnnouncements(classId);
+  getAnnouncements(@Req() req: any, @Query('classId') classId?: string) {
+    return this.classesService.getAnnouncements(classId, req.user);
   }
 
   @Post('announcements')
@@ -64,6 +70,28 @@ export class ClassesController {
       dto.classId,
       dto.title,
       dto.content,
+      req.user.id,
+    );
+  }
+
+  @Get(':classId/announcements')
+  getClassAnnouncements(@Param('classId') classId: string, @Req() req: any) {
+    return this.classesService.getAnnouncements(classId, req.user);
+  }
+
+  @Post(':classId/announcements')
+  @Roles('teacher', 'admin')
+  createClassAnnouncement(
+    @Param('classId') classId: string,
+    @Body() dto: CreateClassAnnouncementDto,
+    @Req() req: any,
+  ) {
+    const bodyText = (dto.content || dto.message || '').trim();
+    const title = (dto.title || 'Class Announcement').trim();
+    return this.classesService.createAnnouncement(
+      classId,
+      title,
+      bodyText,
       req.user.id,
     );
   }
