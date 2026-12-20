@@ -43,9 +43,8 @@ export default function AppSplashScreen({
 
   return (
     <div
-      className={`fixed inset-0 z-[9999] flex items-center justify-center bg-[#030611] font-sans antialiased select-none overflow-hidden transition-all duration-300 ${
-        isFadingOut ? 'opacity-0 scale-[0.98] pointer-events-none' : 'opacity-100 scale-100'
-      }`}
+      className={`fixed inset-0 z-[9999] flex items-center justify-center bg-[#030611] font-sans antialiased select-none overflow-hidden transition-all duration-300 ${isFadingOut ? 'opacity-0 scale-[0.98] pointer-events-none' : 'opacity-100 scale-100'
+        }`}
     >
       {/* Container simulating high-end mobile frame or full viewport */}
       <div className="relative mx-auto flex h-[100dvh] w-full max-w-[430px] flex-col justify-between overflow-hidden bg-[#030712] px-6 py-8 text-white">
@@ -53,10 +52,10 @@ export default function AppSplashScreen({
         {/* --- Background Ambient Glows & Neon Laser Beams --- */}
         {/* Top-Left Ambient Blue Glow */}
         <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-blue-600/30 blur-[90px]" />
-        
+
         {/* Center Ambient Indigo Glow */}
         <div className="pointer-events-none absolute top-1/2 left-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-600/20 blur-[120px]" />
-        
+
         {/* Bottom-Right Ambient Violet/Fuchsia Glow */}
         <div className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-fuchsia-600/25 blur-[90px]" />
 
@@ -171,12 +170,12 @@ export default function AppSplashScreen({
 
         {/* --- Center 3D Icon & Title Group --- */}
         <div className="flex flex-col items-center justify-center px-2 text-center my-auto z-10">
-          
+
           {/* 3D Glass Icon Container */}
           <div className="relative mb-8 flex items-center justify-center">
             {/* Outer Diffuse Radiant Glow */}
             <div className="absolute -inset-6 rounded-[40px] bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 opacity-75 blur-2xl animate-pulse" />
-            
+
             {/* The 3D Master App Icon */}
             <img
               src={branding?.logoUrl || '/lms/icons/logo.png'}
@@ -194,7 +193,7 @@ export default function AppSplashScreen({
               LMS
             </span>
           </div>
-
+          w
           {/* Subtitle */}
           <p className="mt-3 text-xs sm:text-sm font-normal text-slate-300 tracking-wide">
             Science &amp; Chemistry Excellence • Grades 6–11 &amp; A/L
