@@ -31,10 +31,10 @@ export class Quiz {
   @Column('integer', { default: 15 })
   durationMinutes: number;
 
-  @Column('datetime', { nullable: true })
+  @Column('timestamptz', { nullable: true })
   opensAt?: Date;
 
-  @Column('datetime', { nullable: true })
+  @Column('timestamptz', { nullable: true })
   closesAt?: Date;
 
   @Column('boolean', { default: false })
@@ -134,13 +134,13 @@ export class QuizAttempt {
   @Column('integer', { nullable: true })
   randomSeed?: number;
 
-  @Column('datetime')
+  @Column('timestamptz')
   startedAt: Date;
 
-  @Column('datetime')
+  @Column('timestamptz')
   expiresAt: Date;
 
-  @Column('datetime', { nullable: true })
+  @Column('timestamptz', { nullable: true })
   submittedAt?: Date;
 
   @Column('integer', { default: 0 })
@@ -195,4 +195,5 @@ export class QuizAnswer {
   @ManyToOne(() => QuizAttempt, (a) => a.answers)
   attempt: QuizAttempt;
 }
+
 

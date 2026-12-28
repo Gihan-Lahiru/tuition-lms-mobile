@@ -7,15 +7,12 @@ export default defineConfig({
   server: {
     host: true,
     port: 5174,
-    // Proxy only when explicitly targeting local backend (VITE_USE_LOCAL_BACKEND=true)
-    ...(process.env.VITE_USE_LOCAL_BACKEND === 'true' ? {
-      proxy: {
-        '/api': {
-          target: process.env.VITE_BACKEND_ORIGIN || 'http://localhost:5001',
-          changeOrigin: true,
-        },
+    proxy: {
+      '/api': {
+        target: 'http://localhost:5001',
+        changeOrigin: true,
       },
-    } : {}),
+    },
   },
 });
 

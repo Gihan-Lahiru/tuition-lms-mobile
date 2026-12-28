@@ -53,7 +53,7 @@ export class User {
   @Column('text', { default: 'unpaid' })
   paymentStatus: string; // 'paid' | 'unpaid' | 'pending_verification' | 'rejected'
 
-  @Column('datetime', { nullable: true })
+  @Column('timestamptz', { nullable: true })
   paymentDueDate?: Date;
 
   @Column('boolean', { default: true })
@@ -74,4 +74,5 @@ export class User {
   @OneToMany(() => Assignment, (a) => a.createdBy)
   assignments: Assignment[];
 }
+
 

@@ -81,6 +81,25 @@ const ALL_MIGRATIONS = [
     TypeOrmModule.forRootAsync({
       useFactory: () => {
         const dbType = process.env.DB_TYPE || 'better-sqlite3';
+
+        if (dbType === 'postgres') {
+          return {
+            type: 'postgres' as const,
+            url: process.env.DATABASE_URL,
+            ssl: { rejectUnauthorized: false },
+            extra: {
+              max: 2,
+              connectionTimeoutMillis: 10000,
+              idleTimeoutMillis: 30000,
+              keepAlive: true,
+            },
+            entities: ALL_ENTITIES,
+            migrations: ALL_MIGRATIONS,
+            migrationsRun: false,
+            synchronize: false,
+          };
+        }
+
         if (dbType === 'mysql') {
           return {
             type: 'mysql',

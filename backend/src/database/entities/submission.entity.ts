@@ -49,7 +49,7 @@ export class Submission {
   @Column('text', { nullable: true })
   gradedBy?: string;
 
-  @Column('datetime', { nullable: true })
+  @Column('timestamptz', { nullable: true })
   gradedAt?: Date;
 
   @CreateDateColumn()
@@ -64,4 +64,5 @@ export class Submission {
   @ManyToOne(() => User)
   student: User;
 }
+
 
